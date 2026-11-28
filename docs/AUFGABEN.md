@@ -68,6 +68,7 @@ Details zum Konzept: `KONZEPT-ADVENT.md`. Entscheidungen: `PROJEKT.md`.
 | M24 | Musette: Orgel durch Laute und Cello ersetzen (D71) | ✅ v26 – bitte anhören |
 | M25 | Heiligabend: O du fröhliche, Suite als Feier nach dem letzten Rätsel (D72) | ✅ v27 |
 | M26 | Aufnahmen beim Spielstart vorladen (D72) | ✅ v27 |
+| S1 | Sicherheitslücke A1 (präparierter Sicherungscode) beheben (D73) | ✅ v28 |
 | M7 | Musik-Rückmeldungen Runde 19 umsetzen (Tempi, Jazz-Trio, Sätze, Joy to the World, GKW) | ✅ v19 |
 | M8 | Ton-Fehler nach Fensterwechsel (D59) | ✅ v19 |
 | M6 | Vierstimmiger Satz für Stille Nacht (Finale) | ✅ v19 |
