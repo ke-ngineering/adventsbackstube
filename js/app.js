@@ -152,8 +152,15 @@ function tonTest() {
     <div id="ttInfo">${info()}</div>
     <div class="course-nav" style="flex-wrap:wrap">
       <button class="btn" id="tt1">1 · Spiel-Klang</button><button class="btn" id="tt2">2 · Einfacher Ton</button><button class="btn" id="tt3">3 · Audio-Datei</button>
-    </div><p id="ttMsg" class="how-tip"></p>`);
-  const upd = msg => { $('ttInfo').innerHTML = info(); $('ttMsg').textContent = msg; };
+    </div><p id="ttMsg" class="how-tip"></p>
+    <p><b>Ton-Protokoll</b> <span class="soft">– was die Tonausgabe zuletzt erlebt hat (neueste unten)</span></p>
+    <pre class="tonlog" id="ttLog"></pre>
+    <div class="course-nav"><button class="btn small" id="ttCopy">Protokoll kopieren</button><button class="btn small" id="ttClear">Protokoll leeren</button></div>`);
+  const zeigeLog = () => { const l = Snd.protokoll(); $('ttLog').textContent = l.length ? l.slice(-25).join('\n') : '(leer)'; };
+  zeigeLog();
+  $('ttCopy').onclick = () => { const t = Snd.protokoll().join('\n') + '\n' + navigator.userAgent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => upd('Protokoll kopiert – einfach in den Chat einfügen.'), () => upd('Kopieren ging nicht – bitte Bildschirmfoto machen.')); };
+  $('ttClear').onclick = () => { Snd.protokollLeeren(); zeigeLog(); };
+  const upd = msg => { $('ttInfo').innerHTML = info(); $('ttMsg').textContent = msg; if ($('ttLog')) zeigeLog(); };
   $('tt1').onclick = () => { if (!Snd.on) Snd.toggle(); Snd.phrase([[72, 1], [76, 1], [79, 2]], 'bell', .18); setTimeout(() => upd('Spiel-Klang abgespielt (Glockenspiel).'), 250); };
   $('tt2').onclick = () => {
     try { const C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(), g = c.createGain();

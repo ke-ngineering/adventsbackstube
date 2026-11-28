@@ -106,6 +106,7 @@ Allgemein:
 - [ ] Startbildschirm-App (iPhone) hat eigenen Speicher: Code von Safari in die App übertragen.
 - [ ] Ein Sicherungscode aus der Zeit **vor v28** wird weiterhin angenommen (abwärtskompatibel).
 - [ ] iPhone und Android, auch als App vom Startbildschirm: alles wie bisher, Ton geht, keine Fehlermeldung (Sicherheitsregeln seit v28).
+- [ ] iPhone: ein Spiel länger spielen (z. B. Glasur-Blech mit Hilfe und Labor), zwischendurch kurz die App wechseln – bleibt der Ton? Falls nicht: Lautsprecher-Knopf aus und an; danach `#tontest` öffnen und „Protokoll kopieren“ in den Chat schicken.
 - Hinweis: Testmodus und normaler Modus nutzen **denselben** Spielstand – nie auf ihrem Gerät testen, oder vorher sichern.
 
 ## 6. Gesamteindruck (die wichtigste Frage)

@@ -258,3 +258,9 @@ Wunsch: We Three Kings vierstimmig. Das MIDI-Arrangement (Mannheim Steamroller, 
 | T7/T9 | `#test&tag=24`, `#tontest` (Knopf 1–3), `#lieder` (Markierung, Klangwahl, Abspielen) | ✅ keine Fehler, keine CSP-Meldung, Aufnahmen laden (13/13) |
 | T8 | alle 8 Spiele starten, spielen, abbrechen, fortsetzen | ✅ keine Fehler, keine CSP-Meldung |
 | T10 | echtes iPhone/Android | offen – Auftraggeber |
+
+## Runde 22 – Ton verstummt auf dem iPhone (v29, 28.11.)
+
+| Befund (Auftraggeber) | Ursache / Maßnahme | Prüfung |
+|---|---|---|
+| Glasur-Blech (Tag 2, Chrome auf iOS): nach kurzer Zeit kein Ton, Neuladen hilft | vermutlich hängende Tonausgabe, die sich als „läuft“ meldet → Uhr-Prüfung beim Antippen, Neustart, Lautsprecher aus/an, Ton-Protokoll, 32 kHz | Chromium: Blech mit Lernhilfe, Labor, Tipp – jeder Zug klingt; eingefrorene Ton-Uhr → beim nächsten Antippen neue Tonausgabe, Töne laufen weiter; Protokoll übersteht Neuladen. **Auf dem iPhone noch zu prüfen.** |

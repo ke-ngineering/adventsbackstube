@@ -1,6 +1,6 @@
 /* Adventsbackstube – gemeinsame Grundlagen: Spielstand, Zutaten, Klang, Melodien, Hilfsfunktionen.
    Wird von allen Spiel-Modulen (regal.js, blech.js, buch.js) und app.js genutzt. */
-const VERSION = 'v28';
+const VERSION = 'v29';
 const TEST = /(^|[#?&])test/.test(location.hash + location.search);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -147,6 +147,25 @@ const totalStars = () => starsOf(save) + Object.values(save.games || {}).reduce(
 /* ---- Klang: Geräusche synthetisch (Web Audio), keine Dateien ---- */
 const Snd = (() => {
   let ctx = null, master = null, on = save.sound !== false, playing = [], stale = false, unlocked = false, rebuilt = 0;
+  /* Ton-Protokoll (D74): merkt sich Ereignisse der Tonausgabe (auch über Neuladen hinweg) – anzeigen mit #tontest.
+     Eigener Speicherplatz, nicht im Spielstand; nur kurze, selbst erzeugte Texte. */
+  const LOGKEY = 'adventsbackstube.tonlog';
+  const tonLog = m => { try { const l = JSON.parse(localStorage.getItem(LOGKEY) || '[]'); const d = new Date();
+    l.push(`${d.toLocaleDateString('de-DE')} ${d.toLocaleTimeString('de-DE')} · ${m}`); localStorage.setItem(LOGKEY, JSON.stringify(l.slice(-60))); } catch (e) {} };
+  tonLog('Seite geladen (' + VERSION + ')');
+  /* Hängende Tonausgabe erkennen (D74): iPhone-Browser melden manchmal „läuft“, obwohl die Ton-Uhr steht – dann bleibt alles
+     stumm, bis die Seite neu geladen wird. Beim Antippen vergleichen wir: Ist seit dem letzten Antippen Zeit vergangen,
+     muss auch die Ton-Uhr weitergelaufen sein. Sonst wird die Tonausgabe sofort neu angelegt. */
+  let uhrT = null, uhrWand = 0;
+  const uhrSteht = () => {
+    if (!ctx || ctx.state !== 'running') { uhrT = null; return false; }
+    const w = performance.now(), t = ctx.currentTime, steht = uhrT !== null && w - uhrWand > 700 && t - uhrT < .05;
+    uhrT = t; uhrWand = w; return steht;
+  };
+  const neuAnlegen = grund => { // alte Tonausgabe schließen, beim nächsten ensure() frisch anlegen
+    tonLog('Tonausgabe neu angelegt: ' + grund); try { playing.forEach(o => { try { o.stop(); } catch (e) {} }); ctx && ctx.close(); } catch (e) {}
+    playing = []; ctx = null; master = null; unlocked = false; stale = false; uhrT = null; rebuilt++;
+  };
   /* Browser begrenzen die Zahl der Audio-Kontexte (Safari besonders). Darum: einen Kontext behalten und nur fortsetzen.
      Neu angelegt wird höchstens zweimal pro Seitenaufruf – und nur, wenn er nach einem echten Klick bei sichtbarer Seite hängt (D59). */
   const ensure = () => {
@@ -155,12 +174,9 @@ const Snd = (() => {
       // iPhone/iPad: Ton auch bei Stummschalter abspielen (Safari 16.4+), sonst bleibt Web Audio stumm
       const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       try { if (iOS && navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
-      if (ctx && stale && rebuilt < 2) {
-        let neu = null; try { neu = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-        if (neu) { const alt = ctx; try { alt.close(); } catch (e) {} ctx = neu; master = null; unlocked = false; rebuilt++; }
-        stale = false;
-      }
-      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx && stale && rebuilt < 8) neuAnlegen('hing nach dem Antippen (' + ctx.state + ')');
+      stale = false;
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx; c.onstatechange = () => tonLog('Zustand: ' + c.state); }
       if (!master) { master = ctx.createGain(); master.gain.value = .7; hallBus(); }
       if (ctx.state !== 'running') { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } // WebKit kennt auch 'interrupted'
     } catch (e) { return ctx; }
@@ -168,15 +184,17 @@ const Snd = (() => {
   };
   // Bei jedem Antippen: Ton freischalten (stiller Puffer) – hilft Safari/iOS. Hängt er danach noch, beim nächsten Klick neu anlegen.
   const unlock = () => {
-    const c = ensure(); if (!c) return; if (!alleGestartet) setTimeout(ladenAlle, 300); else nachladen();
+    if (on && ctx && rebuilt < 8 && uhrSteht()) neuAnlegen('Ton-Uhr stand still');
+    const c = ensure(); if (!c) return; uhrSteht(); if (!alleGestartet) setTimeout(ladenAlle, 300); else nachladen();
     if (!unlocked || c.state !== 'running') {
       try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlocked = c.state === 'running'; } catch (e) {}
-      setTimeout(() => { if (ctx === c && c.state !== 'running' && document.visibilityState === 'visible') stale = true; }, 600);
+      setTimeout(() => { if (ctx === c && c.state !== 'running' && document.visibilityState === 'visible') { stale = true; tonLog('hängt nach Antippen: ' + c.state); } }, 600);
     }
   };
   ['touchend', 'mousedown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, {capture: true, passive: true})); // kein pointerup: zählt in Safari (Maus/Trackpad) nicht als Nutzeraktion
   // Fenster versteckt: Musik anhalten (sonst stauen sich Töne); wieder sichtbar: fortsetzen
   document.addEventListener('visibilitychange', () => {
+    tonLog(document.hidden ? 'Seite versteckt' : 'Seite wieder sichtbar'); uhrT = null;
     if (document.hidden) { stop(); return; }
     if (ctx && ctx.state !== 'running') { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
   });
@@ -432,7 +450,8 @@ const Snd = (() => {
      „stiller“ OfflineAudioContext (braucht keine Nutzeraktion). AudioBuffer lassen sich danach im echten Kontext abspielen.
      Gibt es den echten Kontext schon, wird er benutzt. Scheitert etwas, versucht es das erste Antippen noch einmal. */
   let dekoder = null, alleGestartet = false, wiederholt = false;
-  const dekodierer = () => { if (ctx) return ctx; try { return dekoder || (dekoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100)); } catch (e) { return null; } };
+  // Entpackt wird immer im stillen Kontext mit 32 kHz (D74): ein Drittel weniger Arbeitsspeicher als 44,1/48 kHz (iPhone), hörbar gleich
+  const dekodierer = () => { try { return dekoder || (dekoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 32000)); } catch (e) { return ctx; } };
   async function ladenAlle() { if (alleGestartet || !aufnahmenAn) return; alleGestartet = true; for (const set in SETS) await laden(set); }
   function nachladen() { if (wiederholt || !aufnahmenAn) return; const fehl = Object.keys(SETS).filter(k => ladeStatus[k] === 'fehler'); if (!fehl.length) return; wiederholt = true; setTimeout(() => fehl.forEach(laden), 300); }
   if (on && aufnahmenAn) (document.readyState === 'complete' ? setTimeout(ladenAlle, 600) : window.addEventListener && window.addEventListener('load', () => setTimeout(ladenAlle, 600)));
@@ -517,8 +536,11 @@ const Snd = (() => {
   // einzelner Ton (Glockenspiel), z. B. beim Antippen
   function note(n, len = .35) { const c = ensure(); if (!c) return; bell(n, c.currentTime + .01, len); }
   function stop() { playing.forEach(o => { try { o.stop(); } catch (e) {} }); playing = []; }
-  function toggle() { on = !on; save.sound = on; persist(); if (!on) stop(); else phrase([[72, 1], [76, 1], [79, 2]], 'bell', .14); return on; } // Einschalten spielt einen kleinen Klang zum Testen
-  return {tap, pour, nope, note, phrase, choir, suite, song, folkEvents, laden, ladenAlle, geladen, stop, toggle,
+  function toggle() { // Aus und wieder an: Tonausgabe immer frisch anlegen – Notlösung, falls der Ton doch einmal hängt (D74)
+    on = !on; save.sound = on; persist(); tonLog('Lautsprecher-Knopf: ' + (on ? 'an' : 'aus'));
+    if (!on) { stop(); if (ctx) neuAnlegen('Lautsprecher aus'); rebuilt = 0; } else phrase([[72, 1], [76, 1], [79, 2]], 'bell', .14); return on; } // Einschalten spielt einen kleinen Klang zum Testen
+  const protokoll = () => { try { return JSON.parse(localStorage.getItem(LOGKEY) || '[]'); } catch (e) { return []; } };
+  return {protokoll, protokollLeeren: () => { try { localStorage.removeItem(LOGKEY); } catch (e) {} }, neustarts: () => rebuilt, tap, pour, nope, note, phrase, choir, suite, song, folkEvents, laden, ladenAlle, geladen, stop, toggle,
     get aufnahmen() { return aufnahmenAn; }, set aufnahmen(v) { aufnahmenAn = v; save.klang = v ? 'auf' : 'synth'; persist(); if (v) ladenAlle(); },
     ladeStand: () => ({fertig: Object.keys(SETS).filter(k => ladeStatus[k] === 'ok').length, fehler: Object.keys(SETS).filter(k => ladeStatus[k] === 'fehler').length, gesamt: Object.keys(SETS).length}), styleName: s => styleOf(s).name, get state() { return ctx ? ctx.state : 'noch nicht gestartet'; }, ensure, get on() { return on; }};
 })();
