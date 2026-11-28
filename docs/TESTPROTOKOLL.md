@@ -264,3 +264,9 @@ Wunsch: We Three Kings vierstimmig. Das MIDI-Arrangement (Mannheim Steamroller, 
 | Befund (Auftraggeber) | Ursache / Maßnahme | Prüfung |
 |---|---|---|
 | Glasur-Blech (Tag 2, Chrome auf iOS): nach kurzer Zeit kein Ton, Neuladen hilft | vermutlich hängende Tonausgabe, die sich als „läuft“ meldet → Uhr-Prüfung beim Antippen, Neustart, Lautsprecher aus/an, Ton-Protokoll, 32 kHz | Chromium: Blech mit Lernhilfe, Labor, Tipp – jeder Zug klingt; eingefrorene Ton-Uhr → beim nächsten Antippen neue Tonausgabe, Töne laufen weiter; Protokoll übersteht Neuladen. **Auf dem iPhone noch zu prüfen.** |
+
+## Runde 23 – leere Seite beim Zurück zum Türchen (v30, 28.11.)
+
+| Befund (Auftraggeber) | Ursache / Maßnahme | Prüfung |
+|---|---|---|
+| Manchmal nach „‹ Türchen 4“ fast leere Seite | nach Neuladen mitten in einer Tagesaufgabe kannte der Kalender seine Bildschirm-Schnittstelle nicht → Fehler beim Öffnen des Türchens; jetzt `Kalender.init` beim Start | nachgestellt (Neuladen im Spiel → Zurück: vorher leer + Fehler, jetzt Türchen vollständig); auch Neuladen → Level gewinnen → Zurück; alle Zurück-Wege Tag 1–6; Testsuite grün |

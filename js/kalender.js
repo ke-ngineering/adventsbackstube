@@ -86,7 +86,8 @@ function showDose() {
   $('helpBody').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = COOKIES[PLAN[+b.dataset.c].cookie]; Snd.tap(1.2); $('doseText').innerHTML = `<b>${c.name}</b> (Türchen ${b.dataset.c}) – ${c.text}`; };
 }
 
-function openDay(d) {
+function openDay(d, a) {
+  if (a) api = a; // D75: auch nach Neuladen mitten im Spiel (dann wurde showGrid nie aufgerufen)
   const st = day(d), first = !st.opened; st.opened = true; cal().active = d;
   st.finished = finished(d); persist();
   const p = PLAN[d], song = songOfDay(d);
@@ -199,6 +200,6 @@ function progressMsg(d) {
   return left ? `Noch ${left} ${left === 1 ? 'Aufgabe' : 'Aufgaben'} für Türchen ${d}.` : null;
 }
 const specialCur = (sp, o) => { const st = day(sp.day); if (o === undefined) return st.cur && st.cur.part === sp.part ? st.cur.s : null; st.cur = o ? {part: sp.part, s: o} : null; persist(); };
-return {showGrid, openDay, onWin, onSpecialWin, specialCur, has, get active() { return cal().active; }, PLAN,
+return {init: a => { api = a; }, showGrid, openDay, onWin, onSpecialWin, specialCur, has, get active() { return cal().active; }, PLAN,
   _test: {PLAN, ORDER, songOfDay, SONG_DAYS, finished, has, tasksOf, specialParts}};
 })();
