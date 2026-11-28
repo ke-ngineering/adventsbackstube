@@ -49,6 +49,7 @@ Details zum Konzept: `KONZEPT-ADVENT.md`. Entscheidungen: `PROJEKT.md`.
 | # | Aufgabe | Status |
 |---|---|---|
 | T1 | Auftraggeber testet nach `TESTPLAN.md` | ❓ |
+| T2 | Leere Seite beim Zurück zum Türchen nach Neuladen im Spiel (D75) | ✅ v30 |
 | M5 | Carol of the Bells nach Leontowytsch-Partitur (D61) | ✅ v19 |
 | M9 | Away in a Manger (Melodiequelle nötig) | ⏳ für später |
 | M10 | Musikdaten als MIDI/ABC/JSON exportieren (`musik/`) | ✅ v19.1 |

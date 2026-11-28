@@ -41,13 +41,14 @@ const calApi = {
   toast,
   help: (t, html) => api.help(t, html),
 };
+Kalender.init(calApi); // D75: Kalender kennt seine Bildschirm-Schnittstelle von Anfang an
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
 function screens(which) { $('calendar').hidden = which !== 'cal'; $('hub').hidden = which !== 'hub'; $('game').hidden = which !== 'game'; }
 function showCal(d) {
   $('help').classList.remove('on'); $('win').classList.remove('on');
   if (cur) cur.stop(); cur = null; sp = null;
   screens('cal'); save.last = null; persist(); updateStars();
-  d ? Kalender.openDay(d) : Kalender.showGrid(calApi);
+  d ? Kalender.openDay(d, calApi) : Kalender.showGrid(calApi);
   $('status').textContent = TEST ? 'Testmodus' : '';
 }
 function showHub() {
