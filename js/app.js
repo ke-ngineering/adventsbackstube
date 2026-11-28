@@ -29,7 +29,7 @@ const ICONS = {
   streu: '<svg viewBox="0 0 64 64" width="64" height="64"><rect x="10" y="10" width="44" height="44" rx="4" fill="#fff8ea" stroke="#8a5533" stroke-width="2"/><g fill="#3f8a4a"><rect x="29" y="13" width="7" height="7"/><rect x="22" y="20" width="21" height="7"/><rect x="15" y="27" width="35" height="7"/><rect x="22" y="34" width="21" height="7"/></g><rect x="29" y="41" width="7" height="8" fill="#8a5533"/><circle cx="26" cy="31" r="2.5" fill="#c8283a"/><circle cx="40" cy="24" r="2.5" fill="#e0a82e"/></svg>',
   schlitten: '<svg viewBox="0 0 64 64" width="64" height="64"><rect x="6" y="6" width="52" height="52" rx="8" fill="#eef3f8" stroke="#8a5533" stroke-width="3"/><rect x="10" y="26" width="26" height="12" rx="4" fill="#c8283a"/><circle cx="17" cy="32" r="3" fill="#e7b56e"/><circle cx="26" cy="32" r="3" fill="#fff8ea"/><rect x="40" y="10" width="12" height="40" rx="4" fill="#8fb3c9"/><rect x="10" y="44" width="26" height="10" rx="4" fill="#d6913f"/><path d="M58,32 h4" stroke="#c8283a" stroke-width="4"/></svg>',
 };
-function updateStars() { $('stars').innerHTML = `<b>★</b> ${totalStars()}`; }
+function updateStars() { const el = $('stars'), b = document.createElement('b'); b.textContent = '★'; el.replaceChildren(b, ' ' + (Number(totalStars()) || 0)); }
 
 // ---- Adventskalender ----
 const calApi = {
@@ -63,7 +63,7 @@ function showHub() {
       <span class="pic pic-${g.id}" aria-hidden="true">${ICONS[g.id] || '<i></i><i></i><i></i>'}</span>
       <span class="st-t">${g.title}</span>
       <span class="st-d">${g.desc}</span>
-      <span class="st-l">Level ${p.level} · ★ ${starsOf(p)}</span>
+      <span class="st-l">Level ${Number(p.level) || 1} · ★ ${starsOf(p)}</span>
     </button>`;
   }).join('');
   save.last = null; persist(); updateStars();

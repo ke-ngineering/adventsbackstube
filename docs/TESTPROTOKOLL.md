@@ -244,3 +244,17 @@ Wunsch: We Three Kings vierstimmig. Das MIDI-Arrangement (Mannheim Steamroller, 
 | Musikdaten als MIDI/ABC im Projekt | liegen seit v19.1 in `musik/` (wird bei jedem Test neu erzeugt) |
 | Fuge im Lied-Tool? | steht am Ende der Liste (ab v19.2) |
 
+
+## Runde 21 – Sicherheitskorrektur A1 (v28, 28.11., automatisch im Testbrowser)
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| T1 | präparierter Code mit HTML in den Sternen | ✅ abgelehnt („Der Code ließ sich nicht lesen.“), kein Skript, Sterne zeigen 0 |
+| T2 | präparierter Code mit HTML im Level | ✅ abgelehnt; direkt im Speicher → Übungsküche zeigt „Level 1“ |
+| T3 | präparierter Spielstand im Speicher | ✅ kein Skript, bereinigt zurückgeschrieben (auch `cal.active`) |
+| T4 | Sichern → löschen → Zurückholen | ✅ Fortschritt und Zwischenstände vollständig; Ergebnis identisch mit v27 |
+| T5 | Sicherungscode aus v27 | ✅ angenommen, Inhalt unverändert |
+| T6 | vorhandener v27-Spielstand | ✅ bleibt erhalten |
+| T7/T9 | `#test&tag=24`, `#tontest` (Knopf 1–3), `#lieder` (Markierung, Klangwahl, Abspielen) | ✅ keine Fehler, keine CSP-Meldung, Aufnahmen laden (13/13) |
+| T8 | alle 8 Spiele starten, spielen, abbrechen, fortsetzen | ✅ keine Fehler, keine CSP-Meldung |
+| T10 | echtes iPhone/Android | offen – Auftraggeber |

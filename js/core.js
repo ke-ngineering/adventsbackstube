@@ -1,6 +1,6 @@
 /* Adventsbackstube – gemeinsame Grundlagen: Spielstand, Zutaten, Klang, Melodien, Hilfsfunktionen.
    Wird von allen Spiel-Modulen (regal.js, blech.js, buch.js) und app.js genutzt. */
-const VERSION = 'v27';
+const VERSION = 'v28';
 const TEST = /(^|[#?&])test/.test(location.hash + location.search);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -35,16 +35,76 @@ const layerStyle = x => `background:${ING[x].bg},${ING[x].c}`;
 /* ---- Spielstand (localStorage) ----
    Vorratsregal (id 'regal') nutzt aus Kompatibilitätsgründen die obersten Felder (level, best, cur),
    weitere Spiele liegen unter save.games[id] = {level, best, cur}. */
+/* ---- Spielstand prüfen (Sicherheit, D73 – Prüfbericht vom 28.11., Fund A1) ----
+   Ein Spielstand kommt aus localStorage oder aus einem eingefügten Sicherungscode – beides kann verändert sein, und einzelne
+   Werte landen später in HTML. Darum: nur einfache Datentypen, keine HTML-Sonderzeichen in Texten und Feldnamen,
+   Zahlenfelder als echte Zahlen. Ein normaler Spielstand bleibt dabei unverändert (getestet mit echten Spielständen).
+   pruefe(roh) → {st, entfernt}: bereinigter Stand (oder null) und ob dabei Verdächtiges entfernt werden musste. */
+const SaveCheck = (() => {
+  const VERBOTEN_KEY = new Set(['__proto__', 'constructor', 'prototype']);
+  const UNSICHER = /[<>"'`\\\u0000-\u001f]/;
+  const MAX_TIEFE = 12, MAX_LAENGE = 200, MAX_EINTRAEGE = 5000;
+  let entfernt = 0;
+  function rein(v, tiefe = 0) {
+    if (tiefe > MAX_TIEFE) { entfernt++; return undefined; }
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'number') { if (Number.isFinite(v)) return v; entfernt++; return 0; }
+    if (typeof v === 'string') { if (v.length <= MAX_LAENGE && !UNSICHER.test(v)) return v; entfernt++; return undefined; }
+    if (Array.isArray(v)) { if (v.length > MAX_EINTRAEGE) entfernt++; return v.slice(0, MAX_EINTRAEGE).map(x => { const c = rein(x, tiefe + 1); return c === undefined ? null : c; }); }
+    if (typeof v === 'object') {
+      const o = {}, e = Object.entries(v); if (e.length > MAX_EINTRAEGE) entfernt++;
+      for (const [k, x] of e.slice(0, MAX_EINTRAEGE)) {
+        if (VERBOTEN_KEY.has(k) || k.length > MAX_LAENGE || UNSICHER.test(k)) { entfernt++; continue; }
+        const c = rein(x, tiefe + 1);
+        if (c !== undefined) o[k] = c;
+      }
+      return o;
+    }
+    entfernt++; return undefined;
+  }
+  const ganz = (x, min, max, std) => { const n = Math.floor(Number(x)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : std; };
+  const istObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  function fortschritt(p) { // {level, best, cur, …} – Vorratsregal (oberste Ebene) und save.games[id]
+    if (!istObj(p)) return {level: 1, best: {}};
+    p.level = ganz(p.level, 1, 9999, 1);
+    const best = {};
+    if (istObj(p.best)) for (const [k, v] of Object.entries(p.best)) if (/^\d{1,4}$/.test(k)) best[k] = ganz(v, 0, 3, 0);
+    p.best = best;
+    return p;
+  }
+  function pruefe(roh) {
+    entfernt = 0;
+    const st = rein(roh);
+    if (!istObj(st) || !st.level) return {st: null, entfernt};
+    fortschritt(st);
+    if (istObj(st.games)) { for (const id of Object.keys(st.games)) st.games[id] = fortschritt(st.games[id]); }
+    else delete st.games;
+    if (st.cal !== undefined && !istObj(st.cal)) delete st.cal;
+    if (st.cal) {
+      if (st.cal.active !== undefined && st.cal.active !== null) st.cal.active = ganz(st.cal.active, 1, 24, null); // zuletzt geöffnetes Türchen
+      if (istObj(st.cal.days)) for (const d of Object.keys(st.cal.days)) {
+        const t = st.cal.days[d];
+        if (!/^\d{1,2}$/.test(d) || !istObj(t)) { delete st.cal.days[d]; continue; }
+        if ('special' in t) t.special = ganz(t.special, 0, 3, 0);
+        if ('kette' in t) t.kette = ganz(t.kette, 0, 99, 0);
+        if (istObj(t.done)) for (const g of Object.keys(t.done)) t.done[g] = ganz(t.done[g], 0, 999, 0);
+        else t.done = {};
+      }
+    }
+    return {st, entfernt};
+  }
+  return {pruefe};
+})();
 const KEY = 'adventsbackstube.v1';
 let save = {level:1, best:{}};
-try { const st = JSON.parse(localStorage.getItem(KEY)); if (st && st.level) save = Object.assign(save, st); } catch (e) {}
+try { const {st} = SaveCheck.pruefe(JSON.parse(localStorage.getItem(KEY))); if (st) save = Object.assign(save, st); } catch (e) {} // bereinigt (D73)
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 function prog(id) {
   if (id === 'regal') return save;
   if (!save.games) save.games = {};
   return save.games[id] || (save.games[id] = {level:1, best:{}});
 }
-const starsOf = p => Object.values(p.best || {}).reduce((a, b) => a + b, 0);
+const starsOf = p => Object.values(p.best || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 /* ---- Abspiel-Knöpfe (D64): erneutes Drücken stoppt; der Knopf zeigt ■ solange das Lied läuft ---- */
 const Player = {key: null, btn: null, label: '', timer: 0,
   toggle(key, btn, start) { // start() spielt und liefert die Dauer in Sekunden
@@ -76,7 +136,7 @@ const Backup = (() => {
     const m = /^ABS1-([A-Za-z0-9_-]+)-([0-9a-f]{6})$/.exec(c);
     if (!m) return {ok: false, why: 'Das sieht nicht wie ein Sicherungscode aus. Er beginnt mit „ABS1-“.'};
     if (sum(m[1]) !== m[2]) return {ok: false, why: 'Der Code ist unvollständig oder verändert – bitte ganz kopieren.'};
-    try { const st = JSON.parse(unb64(m[1])); if (st && typeof st === 'object' && st.level) return {ok: true, save: st}; } catch (e) {}
+    try { const {st, entfernt} = SaveCheck.pruefe(JSON.parse(unb64(m[1]))); if (st && !entfernt) return {ok: true, save: st}; } catch (e) {} // echte Codes enthalten nie Verdächtiges – sonst ganz ablehnen (D73)
     return {ok: false, why: 'Der Code ließ sich nicht lesen.'};
   }
   function restore(c) { const r = read(c); if (r.ok) { try { localStorage.setItem(KEY, JSON.stringify(r.save)); } catch (e) { return {ok: false, why: 'Speichern im Browser ist nicht möglich.'}; } } return r; }

@@ -11,7 +11,7 @@ Claude trägt die Ergebnisse in `TESTPROTOKOLL.md` ein.
 | **Sauberer Start** | Link in einem **privaten Fenster** öffnen (Safari: Ablage → Neues privates Fenster; iPhone: Tabs → „Privat“). Nach dem Schließen ist alles weg. |
 | **Ein bestimmter Tag** | `https://ke-ngineering.github.io/adventsbackstube/#test&tag=5` – das Spiel tut so, als wäre der 5. Dezember. Türchen 1–5 sind offen, alles Spätere zu. Ausgepackt wird wie echt. |
 | **Alles offen** | `…/#test` – alle Türchen offen, alle Spiele und Wendungen sofort da (zum schnellen Herumprobieren). |
-| **Zurücksetzen** | Im Testmodus unten im Kalender: „Teststand zurücksetzen“ (zweimal tippen). |
+| **Zurücksetzen** | Im Testmodus unten im Kalender: „Teststand zurücksetzen“ (zweimal tippen) – löscht den **ganzen** Spielstand in diesem Browser. Oder einfach das private Fenster schließen. |
 | **Version** | Unten in der Fußzeile muss die aktuelle Version stehen (z. B. „Prototyp v18“). Sonst Seite neu laden. |
 | **Geräte** | Mindestens: dein iPhone (Safari), ein Android-Handy oder Chrome, Mac-Safari. Hell- und Dunkelmodus je einmal. |
 
@@ -104,6 +104,9 @@ Allgemein:
 - [ ] Spielstand bleibt nach Schließen und erneutem Öffnen erhalten.
 - [ ] „Spielstand sichern“: Code kopieren → im privaten Fenster „Zurückholen“ → Fortschritt ist da.
 - [ ] Startbildschirm-App (iPhone) hat eigenen Speicher: Code von Safari in die App übertragen.
+- [ ] Ein Sicherungscode aus der Zeit **vor v28** wird weiterhin angenommen (abwärtskompatibel).
+- [ ] iPhone und Android, auch als App vom Startbildschirm: alles wie bisher, Ton geht, keine Fehlermeldung (Sicherheitsregeln seit v28).
+- Hinweis: Testmodus und normaler Modus nutzen **denselben** Spielstand – nie auf ihrem Gerät testen, oder vorher sichern.
 
 ## 6. Gesamteindruck (die wichtigste Frage)
 
