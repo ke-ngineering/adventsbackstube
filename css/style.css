@@ -430,3 +430,6 @@ textarea.code{width:100%;box-sizing:border-box;font:13px/1.35 ui-monospace,Menlo
 .fz.hint{animation:hint .9s ease-in-out infinite}
 .pic svg{position:absolute;inset:10px;width:64px;height:64px}
 .btn.back{white-space:nowrap}
+
+/* Ton-Protokoll im Ton-Test (D74) */
+.tonlog{max-height:12em;overflow:auto;font-size:.72rem;line-height:1.35;background:rgba(0,0,0,.05);border-radius:8px;padding:.5em .6em;white-space:pre-wrap;word-break:break-word}
