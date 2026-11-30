@@ -281,3 +281,7 @@ Wunsch: We Three Kings vierstimmig. Das MIDI-Arrangement (Mannheim Steamroller, 
 | Start der Suite, Browser 6-fach gedrosselt | 382 ms blockiert | 27 ms |
 
 Geprüft: Suite vollständig (Lautstärkeverlauf wie vorher), Bausteine entstehen laufend (19 beim Start statt 3337), nach Stopp nichts mehr, zweites Stück beendet das erste, Heiligabend-Feier, Ton-Neustart, Zurück-Wege, Blech mit Hilfe; Testsuite grün. **Auf dem Android-Handy noch zu prüfen.**
+
+## Runde 25 – letzte kleine Haker (v32, 30.11.)
+
+Rückmeldung nach v31: viel besser; Tochter Zion und Carol of the Bells noch 2–3 kleine Haker in der 2. Hälfte. Messung des Lastverlaufs in 10-s-Abschnitten: Tochter Zion 7 / 5 / 5 %, Carol 7 / 5 / 5 / 5 % – kein Anstieg, also kurze Spitzen. Maßnahme: Ton-Puffer 50 ms (vorher ca. 10 ms). Geprüft: Puffer 52 ms laut Ton-Protokoll, Planer, Stopp, Ton-Neustart, Blech, Heiligabend; Testsuite grün. **Auf dem Android-Handy noch zu prüfen.**
