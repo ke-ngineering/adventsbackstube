@@ -285,3 +285,5 @@ Geprüft: Suite vollständig (Lautstärkeverlauf wie vorher), Bausteine entstehe
 ## Runde 25 – letzte kleine Haker (v32, 30.11.)
 
 Rückmeldung nach v31: viel besser; Tochter Zion und Carol of the Bells noch 2–3 kleine Haker in der 2. Hälfte. Messung des Lastverlaufs in 10-s-Abschnitten: Tochter Zion 7 / 5 / 5 %, Carol 7 / 5 / 5 / 5 % – kein Anstieg, also kurze Spitzen. Maßnahme: Ton-Puffer 50 ms (vorher ca. 10 ms). Geprüft: Puffer 52 ms laut Ton-Protokoll, Planer, Stopp, Ton-Neustart, Blech, Heiligabend; Testsuite grün. **Auf dem Android-Handy noch zu prüfen.**
+
+**Bestätigung Auftraggeber (30.11.):** Nach v32 auf dem älteren Android-Handy mehrere Stücke gehört – „Jetzt scheint das Haken weg zu sein.“
