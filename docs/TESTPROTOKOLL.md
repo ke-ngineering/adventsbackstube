@@ -270,3 +270,14 @@ Wunsch: We Three Kings vierstimmig. Das MIDI-Arrangement (Mannheim Steamroller, 
 | Befund (Auftraggeber) | Ursache / Maßnahme | Prüfung |
 |---|---|---|
 | Manchmal nach „‹ Türchen 4“ fast leere Seite | nach Neuladen mitten in einer Tagesaufgabe kannte der Kalender seine Bildschirm-Schnittstelle nicht → Fehler beim Öffnen des Türchens; jetzt `Kalender.init` beim Start | nachgestellt (Neuladen im Spiel → Zurück: vorher leer + Fehler, jetzt Türchen vollständig); auch Neuladen → Level gewinnen → Zurück; alle Zurück-Wege Tag 1–6; Testsuite grün |
+
+## Runde 24 – Musik ruckelt auf älterem Android-Handy (v31, 30.11.)
+
+| Messung (Rechenlast beim Abspielen) | vorher (v30) | nachher (v31) |
+|---|---|---|
+| Weihnachts-Suite, erste 20 s, Aufnahmen | 130 % | 5 % (60 s gemessen) |
+| Weihnachts-Suite, Nachbildung | ca. 100 % | 16 % |
+| Fuge / Carol of the Bells / Jingle Bells (Aufnahmen) | – | je 5 % |
+| Start der Suite, Browser 6-fach gedrosselt | 382 ms blockiert | 27 ms |
+
+Geprüft: Suite vollständig (Lautstärkeverlauf wie vorher), Bausteine entstehen laufend (19 beim Start statt 3337), nach Stopp nichts mehr, zweites Stück beendet das erste, Heiligabend-Feier, Ton-Neustart, Zurück-Wege, Blech mit Hilfe; Testsuite grün. **Auf dem Android-Handy noch zu prüfen.**
