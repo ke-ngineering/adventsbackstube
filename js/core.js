@@ -1,6 +1,6 @@
 /* Adventsbackstube – gemeinsame Grundlagen: Spielstand, Zutaten, Klang, Melodien, Hilfsfunktionen.
    Wird von allen Spiel-Modulen (regal.js, blech.js, buch.js) und app.js genutzt. */
-const VERSION = 'v31';
+const VERSION = 'v32';
 const TEST = /(^|[#?&])test/.test(location.hash + location.search);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -176,7 +176,12 @@ const Snd = (() => {
       try { if (iOS && navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
       if (ctx && stale && rebuilt < 8) neuAnlegen('hing nach dem Antippen (' + ctx.state + ')');
       stale = false;
-      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx; c.onstatechange = () => tonLog('Zustand: ' + c.state); }
+      if (!ctx) { // Puffer 50 ms statt ca. 10 ms (D77): überbrückt kurze Rechenspitzen älterer Handys; Klopfton kaum merklich später
+        const AC = window.AudioContext || window.webkitAudioContext;
+        try { ctx = new AC({latencyHint: .05}); } catch (e) { ctx = new AC(); }
+        const c = ctx; c.onstatechange = () => tonLog('Zustand: ' + c.state);
+        tonLog(`Tonausgabe angelegt: ${c.sampleRate} Hz, Puffer ${c.baseLatency ? Math.round(c.baseLatency * 1000) + ' ms' : 'unbekannt'}`);
+      }
       if (!master) { master = ctx.createGain(); master.gain.value = .7; hallBus(); }
       if (ctx.state !== 'running') { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } // WebKit kennt auch 'interrupted'
     } catch (e) { return ctx; }
