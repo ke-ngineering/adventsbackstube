@@ -1,6 +1,6 @@
 /* Adventsbackstube – gemeinsame Grundlagen: Spielstand, Zutaten, Klang, Melodien, Hilfsfunktionen.
    Wird von allen Spiel-Modulen (regal.js, blech.js, buch.js) und app.js genutzt. */
-const VERSION = 'v30';
+const VERSION = 'v31';
 const TEST = /(^|[#?&])test/.test(location.hash + location.search);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -164,7 +164,7 @@ const Snd = (() => {
   };
   const neuAnlegen = grund => { // alte Tonausgabe schließen, beim nächsten ensure() frisch anlegen
     tonLog('Tonausgabe neu angelegt: ' + grund); try { playing.forEach(o => { try { o.stop(); } catch (e) {} }); ctx && ctx.close(); } catch (e) {}
-    playing = []; ctx = null; master = null; unlocked = false; stale = false; uhrT = null; rebuilt++;
+    playing = []; warte = []; if (planTimer) { clearInterval(planTimer); planTimer = null; } offlineLauf = false; ctx = null; master = null; unlocked = false; stale = false; uhrT = null; rebuilt++;
   };
   /* Browser begrenzen die Zahl der Audio-Kontexte (Safari besonders). Darum: einen Kontext behalten und nur fortsetzen.
      Neu angelegt wird höchstens zweimal pro Seitenaufruf – und nur, wenn er nach einem echten Klick bei sichtbarer Seite hängt (D59). */
@@ -341,13 +341,37 @@ const Snd = (() => {
   const styleOf = s => STYLE[s] || STYLE.bell;
   const swingT = (t8, tempo) => { const beat = Math.floor(t8 / 2), off = t8 - beat * 2; return (beat * 2 + (off >= 1 ? 1.34 + (off - 1) * .66 : off * 1.34)) * tempo; };
   // Mehrstimmig: jede Stimme in Originallage, Sopran etwas lauter
+  /* Vorausplaner (D76): Ein Stück wird nicht mehr auf einen Schlag angelegt (bei der Suite über 3000 Klangbausteine, die bis zu
+     ihrem Einsatz warten und trotzdem bei jedem Rechenschritt mitlaufen – gemessen 130 % Rechenlast), sondern immer nur die Töne
+     der nächsten 2 s; ein Zeitgeber legt alle 0,25 s nach. Gemessen: Last sinkt auf ca. 8 %. In einem stillen
+     OfflineAudioContext (Hörproben) wird über suspend() schrittweise nachgelegt. */
+  let warte = [], planTimer = null, offlineLauf = false;
+  const VORLAUF = 2, offline = () => !!ctx && typeof ctx.startRendering === 'function';
+  const plane = (t, fn) => warte.push([t, fn]);
+  function tick(jetzt) {
+    const grenze = (jetzt ?? (ctx ? ctx.currentTime : Infinity)) + VORLAUF; let k = 0;
+    while (k < warte.length && warte[k][0] < grenze) { try { warte[k][1](); } catch (e) {} k++; }
+    if (k) warte.splice(0, k);
+    if (!warte.length && planTimer) { clearInterval(planTimer); planTimer = null; }
+  }
+  function planStart() {
+    warte.sort((a, b) => a[0] - b[0]);
+    if (offline()) {
+      if (offlineLauf) return; offlineLauf = true;
+      const schritt = T => ctx.suspend(T).then(() => { tick(T); if (warte.length) schritt(T + .25); else offlineLauf = false; OfflineAudioContext.prototype.resume.call(ctx); })
+        .catch(() => { warte.forEach(([, f]) => f()); warte = []; offlineLauf = false; });
+      tick(ctx.currentTime); if (warte.length) schritt(Math.ceil((ctx.currentTime + .25) * 4) / 4); else offlineLauf = false;
+      return;
+    }
+    tick(); if (warte.length && !planTimer) planTimer = setInterval(() => tick(), 250);
+  }
   /* opt (D69): off = Startversatz in Sekunden (Sätze einer Suite), dyn = [[von, bis, Faktor]] in Achteln (Echo leise),
      perc = Schlagwerk-Stimme [[Ton, Achtel]], percIns = 'pauke' | 'tabor' */
   function choir(voices, tempo = .2, style = 'blech', meter = 4, pickup = 0, opt = {}) {
     const c = ensure(); if (!c) return 0; const t0 = c.currentTime + .06 + (opt.off || 0), st = styleOf(style); let end = 0;
     const dyn = p => { for (const [a, b, f] of opt.dyn || []) if (p >= a && p < b) return f; return 1; };
     room(opt.room || style, t0); human = rng(voices[0].length * 7 + 3);
-    if (opt.perc) { let p = 0; for (const [n, d] of opt.perc) { if (n) INSTR[opt.percIns === 'pauke' ? 'paukeS' : 'trommelS'](n, t0 + p * tempo + jitter(), opt.percIns === 'pauke' ? Math.max(1.4, d * tempo) : .6, (opt.percIns === 'pauke' ? .5 : .32) * dyn(p) * feel(p, meter, pickup)); p += d; } }
+    if (opt.perc) { let p = 0; for (const [n, d] of opt.perc) { if (n) { const ins = INSTR[opt.percIns === 'pauke' ? 'paukeS' : 'trommelS'], tt = t0 + p * tempo + jitter(), len = opt.percIns === 'pauke' ? Math.max(1.4, d * tempo) : .6, vol = (opt.percIns === 'pauke' ? .5 : .32) * dyn(p) * feel(p, meter, pickup); plane(tt, () => ins(n, tt, len, vol)); } p += d; } }
     // wechsel (D70): [[ab Achtel, [Instrument S, A, T, B]], …] – Besetzung wechselt im Stück (wie bei Mike Oldfields „In Dulci Jubilo“)
     const instrAt = (k, p) => { let nm = st.v[Math.min(k, st.v.length - 1)]; for (const [a, l] of opt.wechsel || []) if (p >= a) nm = l[k]; return nm; };
     voices.forEach((v, k) => {
@@ -359,12 +383,14 @@ const Snd = (() => {
           const name = instrAt(k, p), ins = INSTR[name];
           const nn = style === 'blech' || style === 'brass' || /^(trompete|posaune)S$/.test(name) ? n + 12 : n; // Bläser: Synthese-Konvention eine Oktave tiefer
           const base = ((lead ? VOL[name] : VOLB[name]) || .08) * (opt.mix ? opt.mix[k] : 1);
-          ins(nn, Math.max(t0, ta + jitter()), (tb - ta) * .94, base * feel(p, meter, pickup) * dyn(p));
+          const tt = Math.max(t0, ta + jitter()), len = (tb - ta) * .94, vol = base * feel(p, meter, pickup) * dyn(p);
+          plane(tt, () => ins(nn, tt, len, vol));
         }
         p += d;
       }
       end = Math.max(end, t0 + p * tempo);
     });
+    planStart();
     return end - c.currentTime + .8;
   }
   // Mehrsätziges Stück (Suite, D69): Sätze nacheinander, jeder mit eigener Besetzung, eigenem Tempo und Takt
@@ -383,9 +409,10 @@ const Snd = (() => {
     let p = 0;
     for (const [n, d] of notes) {
       const ta = t0 + p * tempo, tb = t0 + (p + d) * tempo;
-      if (n) ins(voice === 'blech' || voice === 'brass' ? n + 12 : n, Math.max(t0, ta + jitter()), (tb - ta) * .92, (VOL[name] || .15) * feel(p, meter, pickup));
+      if (n) { const nn = voice === 'blech' || voice === 'brass' ? n + 12 : n, tt = Math.max(t0, ta + jitter()), len = (tb - ta) * .92, vol = (VOL[name] || .15) * feel(p, meter, pickup); plane(tt, () => ins(nn, tt, len, vol)); }
       p += d;
     }
+    planStart();
     return t0 + p * tempo - c.currentTime + .6;
   }
 
@@ -516,7 +543,8 @@ const Snd = (() => {
   }
   function folk(m, tempo) {
     const c = ensure(); if (!c) return 0; const t0 = c.currentTime + .1, {ev, total} = folkEvents(m); room('folk'); human = rng(5);
-    for (const e of ev) INSTR[e.i](e.n, Math.max(t0, t0 + e.t * tempo + jitter()), e.len * tempo, e.vol * (.92 + human() * .16));
+    for (const e of ev) { const ins = INSTR[e.i], tt = Math.max(t0, t0 + e.t * tempo + jitter()), len = e.len * tempo, vol = e.vol * (.92 + human() * .16); plane(tt, () => ins(e.n, tt, len, vol)); }
+    planStart();
     return t0 + total * tempo - c.currentTime + .6;
   }
   // Ein Lied in seiner Besetzung abspielen (Grundtempo × eigenes Tempo des Liedes)
@@ -535,7 +563,7 @@ const Snd = (() => {
   }
   // einzelner Ton (Glockenspiel), z. B. beim Antippen
   function note(n, len = .35) { const c = ensure(); if (!c) return; bell(n, c.currentTime + .01, len); }
-  function stop() { playing.forEach(o => { try { o.stop(); } catch (e) {} }); playing = []; }
+  function stop() { warte = []; if (planTimer) { clearInterval(planTimer); planTimer = null; } playing.forEach(o => { try { o.stop(); } catch (e) {} }); playing = []; }
   function toggle() { // Aus und wieder an: Tonausgabe immer frisch anlegen – Notlösung, falls der Ton doch einmal hängt (D74)
     on = !on; save.sound = on; persist(); tonLog('Lautsprecher-Knopf: ' + (on ? 'an' : 'aus'));
     if (!on) { stop(); if (ctx) neuAnlegen('Lautsprecher aus'); rebuilt = 0; } else phrase([[72, 1], [76, 1], [79, 2]], 'bell', .14); return on; } // Einschalten spielt einen kleinen Klang zum Testen

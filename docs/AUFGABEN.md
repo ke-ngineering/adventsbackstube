@@ -50,6 +50,7 @@ Details zum Konzept: `KONZEPT-ADVENT.md`. Entscheidungen: `PROJEKT.md`.
 |---|---|---|
 | T1 | Auftraggeber testet nach `TESTPLAN.md` | ❓ |
 | T2 | Leere Seite beim Zurück zum Türchen nach Neuladen im Spiel (D75) | ✅ v30 |
+| T3 | Mehrstimmige Stücke ruckeln auf älterem Android-Handy – Vorausplaner (D76) | ✅ v31 – bitte auf dem Android-Handy prüfen |
 | M5 | Carol of the Bells nach Leontowytsch-Partitur (D61) | ✅ v19 |
 | M9 | Away in a Manger (Melodiequelle nötig) | ⏳ für später |
 | M10 | Musikdaten als MIDI/ABC/JSON exportieren (`musik/`) | ✅ v19.1 |
